@@ -12,13 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         kmi:
-          - android12-5.10
-          - android13-5.10
           - android13-5.15
-          - android14-5.15
-          - android14-6.1
-          - android15-6.6
-          - android16-6.12
     container:
       image: ghcr.io/ylarod/ddk-min:${{ matrix.kmi }}-20260828
       options: --privileged
@@ -48,7 +42,6 @@ jobs:
         rm -f "$KDIR/scripts/mod/modpost"
         touch "$MODPOST"
         gcc -O2 -c -I"$SRC/scripts/mod" -I"$SRC/scripts/include" -I"$KDIR/scripts/mod" -Dmain=file2alias_main "$SRC/scripts/mod/file2alias.c" -o /tmp/file2alias.o || true
-        # 6.6+ splits modpost (symcheck.c); whitelist only known-safe extras
         MODS="$SRC/scripts/mod"
         SRCS=""
         for extra in symcheck.c symsearch.c; do
@@ -61,15 +54,13 @@ jobs:
         fi
 
         echo "=== Building kernelsu.ko (KPM=y, $KMI) ==="
-        CONFIG_KSU=m CONFIG_KPM=y KBUILD_MODPOST_WARN=1 CC=clang make
+        CONFIG_KSU=m CONFIG_KPM=y KBUILD_MODPOST_WARN=1 CC=clang make LOCALVERSION="-android13-8-00019-gf4321180a397-ab15212794"
         echo "=== Build completed ==="
 
-        echo "=== Sanity: __versions must be non-empty (MODVERSIONS kernels reject empty CRC tables) ==="
         if ! readelf -SW kernelsu.ko | grep -q __versions; then
           echo "::error::no __versions section - module will fail to load on MODVERSIONS kernels"; exit 1
         fi
 
-        echo "=== UND symbols (should be kernel-exported only, no do_kpm/sukisu_*) ==="
         readelf -sW kernelsu.ko 2>/dev/null | awk '$7=="UND" && $8!="" {print $8}' | sort -u | tee /tmp/und.txt | head -50
         if grep -qE '^(do_kpm|sukisu_handle_kpm|sukisu_kpm_|sukisu_compact_)' /tmp/und.txt; then
           echo "::error::kpm symbols still UND - link incomplete"; exit 1
@@ -88,3 +79,4 @@ jobs:
       with:
         name: kernelsu-kpm-${{ matrix.kmi }}
         path: out/${{ matrix.kmi }}_kernelsu_kpm.ko
+        
