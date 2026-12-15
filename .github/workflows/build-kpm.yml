@@ -24,8 +24,7 @@ jobs:
     - name: Build kernelsu.ko with KPM enabled
       run: |
         KMI=${{ matrix.kmi }}
-        WS=${{ github.workspace }}
-        git config --global --add safe.directory "$WS"
+        git config --global --add safe.directory "$(pwd)"
         cd kernel
         SRC=/opt/ddk/src/$KMI
         KDIR=/opt/ddk/kdir/$KMI
@@ -47,14 +46,13 @@ jobs:
 
         CONFIG_KSU=m CONFIG_KPM=y KBUILD_MODPOST_WARN=1 CC=clang make LOCALVERSION="-android13-8-00019-gf4321180a397-ab15212794"
 
-        OUT_DIR="$WS/out"
-        mkdir -p "$OUT_DIR"
-        find "$WS" -name "*.ko" -exec cp {} "$OUT_DIR/${KMI}_kernelsu_kpm.ko" \;
-        ls -la "$OUT_DIR"
+        mkdir -p ../out
+        cp kernelsu.ko ../out/android13-5.15_kernelsu_kpm.ko
+        ls -la ../out
 
     - name: Upload artifact
       uses: actions/upload-artifact@v7
       with:
         name: kernelsu-kpm-android13-5.15
-        path: out/*.ko
+        path: out/android13-5.15_kernelsu_kpm.ko
         
