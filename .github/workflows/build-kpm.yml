@@ -26,6 +26,8 @@ jobs:
         KMI=${{ matrix.kmi }}
         git config --global --add safe.directory "$(pwd)"
         cd kernel
+        sed -i 's/kernelsu-objs/kpm_ksu1-objs/' Kbuild Makefile 2>/dev/null || true
+        sed -i 's/kernelsu\.o/kpm_ksu1.o/' Kbuild Makefile 2>/dev/null || true
         SRC=/opt/ddk/src/$KMI
         KDIR=/opt/ddk/kdir/$KMI
         MODPOST=$SRC/scripts/mod/modpost.c
@@ -47,12 +49,12 @@ jobs:
         CONFIG_KSU=m CONFIG_KPM=y KBUILD_MODPOST_WARN=1 CC=clang make LOCALVERSION="-android13-8-00019-gf4321180a397-ab15212794"
 
         mkdir -p ../out
-        cp kernelsu.ko ../out/android13-5.15_kernelsu_kpm.ko
+        cp *.ko ../out/kpm_ksu1.ko
         ls -la ../out
 
     - name: Upload artifact
       uses: actions/upload-artifact@v7
       with:
-        name: kernelsu-kpm-android13-5.15
-        path: out/android13-5.15_kernelsu_kpm.ko
+        name: kpm_ksu1
+        path: out/kpm_ksu1.ko
         
